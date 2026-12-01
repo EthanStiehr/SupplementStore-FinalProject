@@ -11,7 +11,7 @@ namespace SupplementStore_FinalProject
         public string InsertInvoice(string invoiceDate, string totalCharge)
         {
             return "INSERT INTO Invoices " +
-                   "(InvoiceNum, InvoiceDate, TotalCharge) " +
+                   "(InvoiceDate, TotalCharge) " +
                    "VALUES (" + invoiceDate + ", " + totalCharge + ")";
         }
 
@@ -42,6 +42,12 @@ namespace SupplementStore_FinalProject
                    "FROM Items ORDER BY ItemCode";
         }
 
+        public string SelectInvoice(string invoiceNum)
+        {
+            return "SELECT InvoiceNum, InvoiceDate, TotalCharge " +
+                   "FROM Invoices WHERE InvoiceNum = " + invoiceNum;
+        }
+
         /// <summary>
         /// Inserts new invoice item
         /// </summary>
@@ -49,7 +55,7 @@ namespace SupplementStore_FinalProject
         {
             return "INSERT INTO InvoiceItems " +
                    "(InvoiceNum, ItemCode, ItemCost) " +
-                   "VALUES (" + invoiceNum + ", " + itemCode + ", " + itemCost + ")";
+                   "VALUES (" + invoiceNum + ", '" + itemCode + "', " + itemCost + ")";
         }
 
         /// <summary>
@@ -61,11 +67,22 @@ namespace SupplementStore_FinalProject
         }
 
         /// <summary>
+        /// Gets the invoice item code for a given invoice number and item code
+        /// </summary>
+        /// <param name="invoiceNum">The invoice number</param>
+        /// <param name="itemCode">The item code</param>
+        /// <returns>The invoice item code</returns>
+        public string GetInvoiceItemCode(string invoiceNum, string itemCode)
+        {
+            return "SELECT TOP 1 InvoiceItem FROM InvoiceItems WHERE InvoiceNum = " + invoiceNum + " AND ItemCode = '" + itemCode + "'";
+        }
+
+        /// <summary>
         /// Deletes invoice item
         /// </summary>
-        public string DeleteInvoiceItem(string invoiceNum, string itemCode)
+        public string DeleteInvoiceItem(string invoiceItem)
         {
-            return "DELETE FROM InvoiceItems WHERE InvoiceNum = " + invoiceNum + " AND ItemCode = " + itemCode;
+            return "DELETE FROM InvoiceItems WHERE InvoiceItem = " + invoiceItem;
         }
 
         /// <summary>
@@ -73,7 +90,7 @@ namespace SupplementStore_FinalProject
         /// </summary>
         public string GetInvoiceTotal(string invoiceNum)
         {
-            return "SELECT TotalCharge FROM Invoices WHERE InvoiceNum = '" + invoiceNum + "'";
+            return "SELECT TotalCharge FROM Invoices WHERE InvoiceNum = " + invoiceNum;
         }
 
         /// <summary>
@@ -84,5 +101,12 @@ namespace SupplementStore_FinalProject
             return "SELECT ItemCost FROM Items WHERE ItemCode = '" + itemCode + "'";
         }
 
+        public string GetInvoiceItems(string invoiceNum)
+        {
+            return "SELECT i.ItemCode, it.ItemDescription, i.ItemCost " +
+                   "FROM InvoiceItems i " +
+                   "INNER JOIN Items it ON i.ItemCode = it.ItemCode " +
+                   "WHERE i.InvoiceNum = " + invoiceNum;
+        }
     }
 }

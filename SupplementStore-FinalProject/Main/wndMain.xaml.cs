@@ -1,5 +1,6 @@
 using SupplementStore_FinalProject.Items;
 using SupplementStore_FinalProject.Search;
+using System.Collections.Generic;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -28,9 +29,8 @@ namespace SupplementStore_FinalProject
         public wndMain()
         {
             InitializeComponent();
+            Application.Current.ShutdownMode = ShutdownMode.OnLastWindowClose;
 
-            wndSearch = new wndSearch();
-            wndItems = new wndItems();
             mainLogic = new clsMainLogic();
 
             PopulateItemsComboBox();
@@ -39,17 +39,30 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         //////////////////////// NAVIGATION ////////////////////////
         ////////////////////////////////////////////////////////////
+        /// <summary>
+        /// Opens the search window and allows the user to select an invoice.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnSearch_Click(object sender, RoutedEventArgs e)
         {
             // Open the search window
+            wndSearch = new wndSearch();
             wndSearch.ShowDialog();
 
+            PopulateInvoiceDetails();
             PopulateItemsComboBox();
         }
 
+        /// <summary>
+        /// Opens the items window and allows the user to add, edit, or delete items.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnItems_Click(object sender, RoutedEventArgs e)
         {
             // Open the items window
+            wndItems = new wndItems();
             wndItems.ShowDialog();
 
             PopulateItemsComboBox();
@@ -65,13 +78,13 @@ namespace SupplementStore_FinalProject
         /// Handles the click event for the new invoice button.
         /// Creates a new invoice and enables the input fields for editing.
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnNewInv_Click(object sender, RoutedEventArgs e)
         {
             // Update the UI to reflect the new invoice
             txtInvNumber.Text = "TBD";
-            txtInvCost.Text = "0.00";
+            txtInvCost.Text = "$0.00";
             grpMain.IsEnabled = true;
             isNewInv = true;
         }
@@ -80,24 +93,36 @@ namespace SupplementStore_FinalProject
         /// Handles the click event for the edit invoice button.
         /// Allows edit to the invoice details by enabling the input fields.
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnEditInv_Click(object sender, RoutedEventArgs e)
         {
             grpMain.IsEnabled = true;
         }
 
+        /// <summary>
+        /// Saves the invoice details to the database when the save button is clicked.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnSaveInv_Click(object sender, RoutedEventArgs e)
         {
-            // Untested
+            if (!txtInvDate.SelectedDate.HasValue)
+            {
+                MessageBox.Show("Please select an invoice date.");
+                return;
+            }
+
+            string invoiceDate = $"#{txtInvDate.SelectedDate.Value:MM/dd/yyyy}#";
+
             if(isNewInv)
             {
-                mainLogic.CreateNewInvoice(txtInvDate.Text, txtInvCost.Text);
+                mainLogic.CreateNewInvoice(invoiceDate, txtInvCost.Text);
                 isNewInv = false;
             }
             else
             {
-                mainLogic.UpdateInvoiceDetails(txtInvNumber.Text, txtInvDate.Text, txtInvCost.Text);
+                mainLogic.UpdateInvoiceDetails(txtInvNumber.Text, invoiceDate, txtInvCost.Text);
             }
             grpMain.IsEnabled = false;
         }
@@ -108,29 +133,58 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         ////////////////////// ITEM SETTINGS ///////////////////////
         ////////////////////////////////////////////////////////////
+        /// <summary>
+        /// Updates the item cost textbox when a new item is selected from the combo box.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void cmbItemsChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (cmbItems.SelectedItem != null)
+            bool hasSelection = cmbItems.SelectedItem != null;
+            btnAddItem.IsEnabled = hasSelection;
+            btnRemoveItem.IsEnabled = hasSelection;
+
+            if (hasSelection)
             {
-                //string itemDescription = cmbItems.SelectedItem.ToString();
-                //string itemCode = mainLogic.GetItemCode(itemDescription); ///////// KEEPS CRASHING HERE
-                //string itemCost = mainLogic.GetItemCost(itemCode);
-                //txtItemCost.Text = itemCost;
+                string itemDescription = cmbItems.SelectedItem.ToString();
+                string itemCode = mainLogic.GetItemCode(itemDescription);
+                string itemCost = mainLogic.GetItemCost(itemCode);
+                txtItemCost.Text = itemCost;
+            }
+            else
+            {
+                txtItemCost.Text = string.Empty;
             }
         }
 
         public void btnAddItem_Click(object sender, RoutedEventArgs e)
         {
-            // Untested
-            mainLogic.AddInvoiceItem(txtInvNumber.Text, mainLogic.GetItemCode(cmbItems.SelectedItem.ToString()), txtItemCost.Text);
+            // If adding items to a NEW invoice, it craches because the invoce number in "TBD"
+
+            if (cmbItems.SelectedItem == null)
+            {
+                MessageBox.Show("Please select an item.");
+                return;
+            }
+
+            string itemCode = mainLogic.GetItemCode(cmbItems.SelectedItem.ToString());
+            mainLogic.AddInvoiceItem(txtInvNumber.Text, itemCode, txtItemCost.Text);
             txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, true);
+            PopulateInvoiceItems();
         }
 
         public void btnRemoveItem_Click(object sender, RoutedEventArgs e)
         {
-            // Untested
-            mainLogic.RemoveInvoiceItem(txtInvNumber.Text, mainLogic.GetItemCode(cmbItems.SelectedItem.ToString()));
+            if (cmbItems.SelectedItem == null)
+            {
+                MessageBox.Show("Please select an item.");
+                return;
+            }
+
+            string itemCode = mainLogic.GetItemCode(cmbItems.SelectedItem.ToString());
+            mainLogic.RemoveInvoiceItem(txtInvNumber.Text, itemCode);
             txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, false);
+            PopulateInvoiceItems();
         }
         ////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////
@@ -154,38 +208,53 @@ namespace SupplementStore_FinalProject
 
         }
 
-        public void PopulateInvoiceDetails(string invoiceNum)
+        /// <summary>
+        /// Retrieves the details of the selected invoice from the search window and populates the corresponding text boxes in the main window.
+        /// </summary>
+        public void PopulateInvoiceDetails()
         {
-            // This function will retrieve the invoice number from the search
-            // window and populate the main window with the invoice details.
-            // Understanding of how the search window works in needed before
-            // this function can be implemented.
+            int? invoiceNum = wndSearch.SelectedInvoiceNum;
+            if(invoiceNum.HasValue)
+            {
+                string details = mainLogic.GetInvoice(invoiceNum.Value.ToString());
+                string[] detailLines = details.Split('\n');
+                if (detailLines.Length >= 3)
+                {
+                    txtInvNumber.Text = detailLines[0];
+                    if (DateTime.TryParse(detailLines[1], out DateTime invoiceDate))
+                    {
+                        txtInvDate.SelectedDate = invoiceDate;
+                    }
+                    txtInvCost.Text = detailLines[2];
+                }
+            }
 
-            //string details = mainLogic.GetInvoice(invoiceNum);
-            //for (int i = 0; i < details.Split('\n').Length - 1; i++)
-            //{
-            //    // parses the details and populates the UI fields accordingly
-            //}
+            PopulateInvoiceItems();
+
         }
 
-        // Must have comments about how after the search window
-        // is opened, how the main window will extract the Invoice
-        // ID from the search window.  Also needs another comment
-        // that describes how the items combo box will be refreshed
-        // if any items are modified/added on the items window.
+        /// <summary>
+        /// Populates the invoice items data grid with the items associated with the selected invoice.
+        /// </summary>
+        private void PopulateInvoiceItems()
+        {
+            int? invoiceNum = wndSearch.SelectedInvoiceNum;
+            if (invoiceNum.HasValue)
+            {
+                List<InvoiceItem> items = mainLogic.GetInvoiceItems(invoiceNum.Value.ToString());
+                dgInvoiceItems.Items.Clear();
+                foreach (InvoiceItem item in items)
+                {
+                    dgInvoiceItems.Items.Add(item);
+                }
+            }
+        }
 
         // should allow the user to create new invoices.
 
         // If a new invoice is created.
-        // An invoice date will be assigned by the user.
-        // Different items will be entered by the user.The items
-        // will be selected from a drop-down box and the cost for that
-        // item will be put into a read only textbox.  This will be
-        // the default cost of an item. Once the item is selected,
-        // the user can add the item.  As many items as needed should
-        // be able to be added.All items entered should be displayed
-        // for viewing in a list (something like a DataGrid).  Items
-        // may be deleted from the list.A running total of the cost
+        // An invoice date will be assigned by the user. Items
+        // may be deleted from the list. A running total of the cost
         // of all items should be displayed as items are entered or
         // deleted.
 
@@ -198,8 +267,6 @@ namespace SupplementStore_FinalProject
         // Edit the Invoice.
 
         /*
-        - I should be able to select an item and click the Add item 
-        button multiple time for the same item.
 
         - When I create a new invoice, the total charge updates in the search screen 
         becasue it is being saved to the db.
@@ -208,24 +275,6 @@ namespace SupplementStore_FinalProject
 
         - When creating an invoice, the Invoice number should be given
 
-        - Requirement to have a menu control to get to the search and edit screens.
-
-        - After an invoice is selected it should be displayed in read only mode 
-        and an edit button needs to be clicked.
-
-        - After a new invoice is created and saved, it should be displayed in 
-        read only mode.
-
-        - Main window items need to be refreshed after items have been 
-        updated/deleted/added on the items window.
-
-        - Shouldn't be able to save an invoice without entering a date.
-
-        - An invoice date will also be assigned by the user.
-
-        - After an invoice is searched for and selected, the main window 
-        should display it in a read only mode, then an edit button needs 
-        to be clicked to edit it.
         */
 
     }

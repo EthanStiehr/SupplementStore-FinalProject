@@ -41,7 +41,7 @@
             <StackPanel Grid.Column="0" Margin="0,0,15,0">
                 <!-- Invoice Details -->
                 <Label Content="Invoice Date:"/>
-                <TextBox x:Name="txtInvDate"/>
+                <DatePicker x:Name="txtInvDate" SelectedDateFormat="Short"/>
 
                 <Label Content="Invoice Number:"/>
                 <TextBox x:Name="txtInvNumber" IsEnabled="False"/>
@@ -65,14 +65,14 @@
                     <ComboBox x:Name="cmbItems" SelectionChanged="cmbItemsChanged"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Grid.Row="0" Margin="0,30,15,0">
-                    <Button Content="Add Item" Click="btnAddItem_Click"/>
+                    <Button Name="btnAddItem" Content="Add Item" Click="btnAddItem_Click"/>
                 </StackPanel>
                 <StackPanel Grid.Column="0" Grid.Row="1" Margin="0,0,15,0">
                     <Label Content="Cost:"/>
                     <TextBox x:Name="txtItemCost" IsEnabled="False"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Grid.Row="1" Margin="0,0,15,0">
-                    <Button Content="Remove Item" Click="btnRemoveItem_Click"/>
+                    <Button Name="btnRemoveItem" Content="Remove Item" Click="btnRemoveItem_Click"/>
                 </StackPanel>
                 </Grid>
 
