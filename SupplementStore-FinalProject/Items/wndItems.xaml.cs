@@ -18,6 +18,22 @@ namespace SupplementStore_FinalProject.Items
 
         /// <summary>
         /// notify "Main Window" if supplements were changed
+        ///
+        /// this allows the "Main Window" to know
+        /// if any items were added, updated, or deleted
+        ///
+        /// starts as false and is set to true whenever
+        /// an item is added, updated, or deleted
+        ///
+        /// "Main Window" creates instance of wndItems and opens
+        /// w/ ShowDialog() sfter "Items Window" closes,
+        /// "Main" accesses the ItemsModified in same instance
+        ///
+        /// if ItemsModified is true, "Main" will refresh
+        /// the "Item's" ComboBox and reloads changed invoice data
+        ///
+        /// public so "Main" can read it, but has
+        /// private setter so Main can't change the value
         /// </summary>
         public bool ItemsModified { get; private set; } = false;
 
@@ -140,6 +156,10 @@ namespace SupplementStore_FinalProject.Items
 
                 ItemsModified = true;
 
+                // new supplement was saved
+                // "Main" will read ItemsModified after this window
+                // close and refresh Item's ComboBox
+
                 LoadItems();
                 ClearFields();
 
@@ -182,6 +202,12 @@ namespace SupplementStore_FinalProject.Items
                     GetCost());
 
                 ItemsModified = true;
+
+                // existing supplement was updated
+                // "Main" will read ItemsModified when window
+                // closes and refresh Item's ComboBox,
+                // Main also reloads changed invoice details
+                // because description and/or cost may have changed
 
                 LoadItems();
                 ClearFields();
@@ -232,6 +258,16 @@ namespace SupplementStore_FinalProject.Items
                     txtItemCode.Text.Trim());
 
                 ItemsModified = true;
+
+                // supplement was deleted
+                // Main will read ItemsModified after this window
+                // closes and refreshs Item's ComboBox so
+                // deleted supplement does not appear
+                //
+                // if the item is referenced by invoice
+                // clsItemsLogic stops deletion and displays
+                // the invoice numbers using said item.
+                // execution will reach the catch block in this instance
 
                 LoadItems();
                 ClearFields();
@@ -304,15 +340,36 @@ namespace SupplementStore_FinalProject.Items
                 // "Main Window" will open this using ShowDialog()
 
                 // if supplement is added, updated, or deleted,
-                // ItemsModified will be - true
+                // ItemsModified will be true
 
-                // when window closes, main will access ItemsModified
-
+                // when window closes main will access ItemsModified
                 // ItemsModified is true = "Main" will reload
                 // supplements into box
-                
+
                 // "Main" also reload current invoice
                 // because item's description could change
+
+                // "Main" creates wndItems and calls
+                // ShowDialog() to open window
+                //
+                // when Close() is called ShowDialog() then returns control to "Main"
+                // wndItems instance and it's public ItemsModified property is still accessible to "Main"
+                //
+                // Main checks property using:
+                //
+                // if (itemsWindow.ItemsModified)
+                // {
+                //     // refresh Main's items ComboBox
+                //     // reload affected invoice info
+                // }
+                //
+                // property stays false if no changes were made
+                // it becomes true after a successful add, update,
+                // or delete and remains true until window closes
+                //
+                // "Main" can inherentily determine if a refresh
+                // is required without accessing private
+                // variables or controls in "Items Window"
 
                 Close();
             }
