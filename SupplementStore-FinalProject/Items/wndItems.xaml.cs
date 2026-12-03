@@ -26,7 +26,7 @@ namespace SupplementStore_FinalProject.Items
         /// an item is added, updated, or deleted
         ///
         /// "Main Window" creates instance of wndItems and opens
-        /// w/ ShowDialog() sfter "Items Window" closes,
+        /// w/ ShowDialog() after "Items Window" closes
         /// "Main" accesses the ItemsModified in same instance
         ///
         /// if ItemsModified is true, "Main" will refresh
@@ -106,6 +106,9 @@ namespace SupplementStore_FinalProject.Items
         /// <summary>
         /// checks and converts entered cost
         /// </summary>
+        /// <returns>
+        /// validated supplement cost as decimal
+        /// </returns>
         private decimal GetCost()
         {
             try
@@ -135,8 +138,14 @@ namespace SupplementStore_FinalProject.Items
         }
 
         /// <summary>
-        /// adss new supplement to inv
+        /// adds new supplement to inv
         /// </summary>
+        /// <param name="sender">
+        /// button that triggers event
+        /// </param>
+        /// <param name="e">
+        /// event info associated with click
+        /// </param>
         private void btnAdd_Click(
             object sender, RoutedEventArgs e)
         {
