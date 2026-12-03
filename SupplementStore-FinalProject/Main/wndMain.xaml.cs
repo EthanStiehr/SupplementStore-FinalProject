@@ -26,6 +26,7 @@ namespace SupplementStore_FinalProject
         clsMainLogic mainLogic;
 
         private bool isNewInv = false;
+        private string newInvoiceItems = "";
         public wndMain()
         {
             InitializeComponent();
@@ -84,7 +85,7 @@ namespace SupplementStore_FinalProject
         {
             // Update the UI to reflect the new invoice
             txtInvNumber.Text = "TBD";
-            txtInvCost.Text = "$0.00";
+            txtInvCost.Text = "0.00";
             grpMain.IsEnabled = true;
             isNewInv = true;
         }
@@ -118,6 +119,8 @@ namespace SupplementStore_FinalProject
             if(isNewInv)
             {
                 mainLogic.CreateNewInvoice(invoiceDate, txtInvCost.Text);
+                txtInvNumber.Text = mainLogic.GetMaxInvoiceNum();
+                mainLogic.SaveNewInvoiceItems(txtInvNumber.Text, newInvoiceItems);
                 isNewInv = false;
             }
             else
@@ -157,10 +160,13 @@ namespace SupplementStore_FinalProject
             }
         }
 
+        /// <summary>
+        /// Adds the selected item to the invoice when the add item button is clicked.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnAddItem_Click(object sender, RoutedEventArgs e)
         {
-            // If adding items to a NEW invoice, it craches because the invoce number in "TBD"
-
             if (cmbItems.SelectedItem == null)
             {
                 MessageBox.Show("Please select an item.");
@@ -168,11 +174,23 @@ namespace SupplementStore_FinalProject
             }
 
             string itemCode = mainLogic.GetItemCode(cmbItems.SelectedItem.ToString());
-            mainLogic.AddInvoiceItem(txtInvNumber.Text, itemCode, txtItemCost.Text);
+            if (isNewInv)
+            {
+                newInvoiceItems += itemCode + "\n";
+            }
+            else
+            {
+                mainLogic.AddInvoiceItem(txtInvNumber.Text, itemCode, txtItemCost.Text);
+            }
             txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, true);
             PopulateInvoiceItems();
         }
 
+        /// <summary>
+        /// Removes the selected item from the invoice when the remove item button is clicked.
+        /// </summary>
+        /// <param name="sender">The object that raised the event.</param>
+        /// <param name="e">The event data.</param>
         public void btnRemoveItem_Click(object sender, RoutedEventArgs e)
         {
             if (cmbItems.SelectedItem == null)
@@ -182,7 +200,27 @@ namespace SupplementStore_FinalProject
             }
 
             string itemCode = mainLogic.GetItemCode(cmbItems.SelectedItem.ToString());
-            mainLogic.RemoveInvoiceItem(txtInvNumber.Text, itemCode);
+            if (isNewInv)
+            {
+                int startIndex = newInvoiceItems.IndexOf(
+                    itemCode + "\n",
+                    StringComparison.Ordinal);
+
+                if (startIndex >= 0)
+                {
+                    newInvoiceItems = newInvoiceItems.Remove(
+                        startIndex,
+                        itemCode.Length + 1); // itemCode plus '\n'
+                }
+            }
+            else
+            {
+                try
+                {
+                    mainLogic.RemoveInvoiceItem(txtInvNumber.Text, itemCode);
+                }
+                catch (Exception) { return; }
+            }
             txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, false);
             PopulateInvoiceItems();
         }
@@ -193,6 +231,7 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         //////////////////// PRIVATE FUNCTIONS /////////////////////
         ////////////////////////////////////////////////////////////
+        
         /// <summary>
         /// Populates the items combo box with all available items from the database.
         /// </summary>
@@ -238,44 +277,36 @@ namespace SupplementStore_FinalProject
         /// </summary>
         private void PopulateInvoiceItems()
         {
-            int? invoiceNum = wndSearch.SelectedInvoiceNum;
-            if (invoiceNum.HasValue)
+            dgInvoiceItems.Items.Clear();
+            if (isNewInv)
             {
-                List<InvoiceItem> items = mainLogic.GetInvoiceItems(invoiceNum.Value.ToString());
-                dgInvoiceItems.Items.Clear();
+                string[] newItems = newInvoiceItems.Split('\n');
+                foreach (string itemCode in newItems)
+                {
+                    if (!string.IsNullOrWhiteSpace(itemCode))
+                    {
+                        string itemDescription = mainLogic.GetItemDescription(itemCode);
+                        string itemCost = mainLogic.GetItemCost(itemCode);
+                        InvoiceItem newItem = new InvoiceItem
+                        {
+                            ItemCode = itemCode,
+                            Description = itemDescription,
+                            Cost = itemCost
+                        };
+                        dgInvoiceItems.Items.Add(newItem);
+                    }
+                }
+            }
+            else
+            {
+                List<InvoiceItem> items = mainLogic.GetInvoiceItems(txtInvNumber.Text);
                 foreach (InvoiceItem item in items)
                 {
                     dgInvoiceItems.Items.Add(item);
                 }
             }
+                
         }
-
-        // should allow the user to create new invoices.
-
-        // If a new invoice is created.
-        // An invoice date will be assigned by the user. Items
-        // may be deleted from the list. A running total of the cost
-        // of all items should be displayed as items are entered or
-        // deleted.
-
-        // Once all the items are entered the user can save the
-        // invoice.Once the Invoice is saved, query the max invoice
-        // number from the database, to display for the invoice number
-        // (for our project, this will work, since the last inserted
-        // invoice, will be the max).  This will lock the data in the
-        // invoice for viewing only.From here the user may choose to
-        // Edit the Invoice.
-
-        /*
-
-        - When I create a new invoice, the total charge updates in the search screen 
-        becasue it is being saved to the db.
-
-        - Main window does not has business logic behind the UI.
-
-        - When creating an invoice, the Invoice number should be given
-
-        */
 
     }
 }
