@@ -49,14 +49,9 @@ namespace SupplementStore_FinalProject
         {
             // Open the search window
             wndSearch = new wndSearch();
+            wndSearch.ShowDialog();
 
-            bool? result = wndSearch.ShowDialog();
-
-            if (result == true && wndSearch.SelectedInvoiceNum.HasValue)
-            {
-                PopulateInvoiceDetails();
-            }
-
+            PopulateInvoiceDetails();
             PopulateItemsComboBox();
         }
 
@@ -103,6 +98,11 @@ namespace SupplementStore_FinalProject
         /// <param name="e">The event data.</param>
         public void btnEditInv_Click(object sender, RoutedEventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(txtInvNumber.Text))
+            {
+                MessageBox.Show("Please select an invoice to edit.");
+                return;
+            }
             grpMain.IsEnabled = true;
         }
 
@@ -121,7 +121,7 @@ namespace SupplementStore_FinalProject
 
             string invoiceDate = $"#{txtInvDate.SelectedDate.Value:MM/dd/yyyy}#";
 
-            if(isNewInv)
+            if (isNewInv)
             {
                 mainLogic.CreateNewInvoice(invoiceDate, txtInvCost.Text);
                 txtInvNumber.Text = mainLogic.GetMaxInvoiceNum();
@@ -216,6 +216,7 @@ namespace SupplementStore_FinalProject
                     newInvoiceItems = newInvoiceItems.Remove(
                         startIndex,
                         itemCode.Length + 1); // itemCode plus '\n'
+                    txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, false);
                 }
             }
             else
@@ -223,10 +224,10 @@ namespace SupplementStore_FinalProject
                 try
                 {
                     mainLogic.RemoveInvoiceItem(txtInvNumber.Text, itemCode);
+                    txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, false);
                 }
                 catch (Exception) { return; }
             }
-            txtInvCost.Text = mainLogic.UpdateTotalCost(txtInvCost.Text, txtItemCost.Text, false);
             PopulateInvoiceItems();
         }
         ////////////////////////////////////////////////////////////
@@ -236,7 +237,7 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         //////////////////// PRIVATE FUNCTIONS /////////////////////
         ////////////////////////////////////////////////////////////
-        
+
         /// <summary>
         /// Populates the items combo box with all available items from the database.
         /// </summary>
@@ -258,7 +259,7 @@ namespace SupplementStore_FinalProject
         public void PopulateInvoiceDetails()
         {
             int? invoiceNum = wndSearch.SelectedInvoiceNum;
-            if(invoiceNum.HasValue)
+            if (invoiceNum.HasValue)
             {
                 string details = mainLogic.GetInvoice(invoiceNum.Value.ToString());
                 string[] detailLines = details.Split('\n');
@@ -310,7 +311,7 @@ namespace SupplementStore_FinalProject
                     dgInvoiceItems.Items.Add(item);
                 }
             }
-                
+
         }
 
     }
