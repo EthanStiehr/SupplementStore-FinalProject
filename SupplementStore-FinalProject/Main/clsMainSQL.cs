@@ -8,7 +8,7 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         //////////////////// INVOICE STATEMENTS ////////////////////
         ////////////////////////////////////////////////////////////
-        
+
         /// <summary>
         /// Inserts new invoice
         /// </summary>
@@ -81,6 +81,17 @@ namespace SupplementStore_FinalProject
         }
 
         /// <summary>
+        /// updates existing invoice's stored total after a line is added or removed
+        /// </summary>
+        public string AdjustInvoiceTotal(string invoiceNum, string amount, bool isAdding)
+        {
+            string operation = isAdding ? "+" : "-";
+
+            return "UPDATE Invoices SET TotalCharge = TotalCharge " +
+                   operation + " " + amount + " WHERE InvoiceNum = " + invoiceNum;
+        }
+
+        /// <summary>
         /// Gets the cost of an item for a given item code
         /// </summary>
         public string GetItemCost(string itemCode)
@@ -93,7 +104,7 @@ namespace SupplementStore_FinalProject
         /// </summary>
         public string GetInvoiceItems(string invoiceNum)
         {
-            return "SELECT i.ItemCode, it.ItemDescription, i.ItemCost " +
+            return "SELECT i.InvoiceItemID, i.ItemCode, it.ItemDescription, i.ItemCost " +
                    "FROM InvoiceItems i " +
                    "INNER JOIN Items it ON i.ItemCode = it.ItemCode " +
                    "WHERE i.InvoiceNum = " + invoiceNum;
@@ -120,12 +131,13 @@ namespace SupplementStore_FinalProject
         /// </summary>
         public string GetInvoiceItemCode(string invoiceNum, string itemCode)
         {
-            return "SELECT TOP 1 InvoiceItemID FROM InvoiceItems WHERE InvoiceNum = " + invoiceNum + " AND ItemCode = '" + itemCode + "'";
+            return "SELECT TOP 1 InvoiceItemID FROM InvoiceItems WHERE InvoiceNum = " +
+                   invoiceNum + " AND ItemCode = '" + itemCode + "'";
         }
 
         ////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////
-
+        
     }
 }

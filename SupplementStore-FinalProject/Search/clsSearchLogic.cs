@@ -2,10 +2,15 @@
 using System.Data;
 using System.Data.OleDb;
 using System.IO;
+using System.Runtime.Versioning;
 
 
 namespace SupplementStore_FinalProject.Search
 {
+    /// <summary>
+    /// handles business logic for Search Window
+    /// </summary>
+    [SupportedOSPlatform("windows")]
     public class clsSearchLogic
     {
         /// <summary>
@@ -18,21 +23,26 @@ namespace SupplementStore_FinalProject.Search
         /// </summary>
         private OleDbConnection GetConnection()
         {
-            string databasePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SupplementStore.accdb");
+            string databasePath = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "SupplementStore.accdb");
 
             if (!File.Exists(databasePath))
             {
-                throw new FileNotFoundException("The SupplementStore.accdb database was not found", databasePath);
+                throw new FileNotFoundException(
+                    "The SupplementStore.accdb database was not found",
+                    databasePath);
             }
 
-            string connectionString = "Provider=Microsoft.ACE.OLEDB.12.0;" + 
-                                      "Data Source=" + databasePath + ";";
+            string connectionString =
+                "Provider=Microsoft.ACE.OLEDB.12.0;" +
+                "Data Source=" + databasePath + ";";
 
             return new OleDbConnection(connectionString);
         }
 
         /// <summary>
-        /// Gets all distinct invoice numbers 
+        /// Gets all distinct invoice numbers
         /// </summary>
         public DataTable GetInvoiceNums()
         {
@@ -50,7 +60,8 @@ namespace SupplementStore_FinalProject.Search
             }
             catch (Exception ex)
             {
-                throw new Exception("Unable to retrieve invoice numbers", ex);
+                throw new Exception(
+                    "Unable to retrieve invoice numbers", ex);
             }
         }
 
@@ -73,7 +84,8 @@ namespace SupplementStore_FinalProject.Search
             }
             catch (Exception ex)
             {
-                throw new Exception("Unable to retrieve invoice dates", ex);
+                throw new Exception(
+                    "Unable to retrieve invoice dates", ex);
             }
         }
 
@@ -98,7 +110,8 @@ namespace SupplementStore_FinalProject.Search
             }
             catch (Exception ex)
             {
-                throw new Exception("Unable to retrieve costs", ex);
+                throw new Exception(
+                    "Unable to retrieve costs", ex);
             }
         }
 
@@ -108,14 +121,20 @@ namespace SupplementStore_FinalProject.Search
         /// <param name="invoiceNum">Invoice number filter</param>
         /// <param name="invoiceDate">Invoice Date filter</param>
         /// <param name="totalCharge">Total Charge filter</param>
-        public DataTable GetInvoices(string invoiceNum, DateTime? invoiceDate, decimal? totalCharge)
+        /// <returns>table containing matching invoices</returns>
+        public DataTable GetInvoices(
+            string invoiceNum,
+            DateTime? invoiceDate,
+            decimal? totalCharge)
         {
             try
             {
                 string sSQL;
 
                 // This determines which SQL statements to use based on the filters
-                bool hasInvoiceNum = !string.IsNullOrWhiteSpace(invoiceNum);
+                bool hasInvoiceNum =
+                    !string.IsNullOrWhiteSpace(invoiceNum);
+
                 bool hasInvoiceDate = invoiceDate.HasValue;
                 bool hasTotalCharge = totalCharge.HasValue;
 
@@ -153,24 +172,35 @@ namespace SupplementStore_FinalProject.Search
                 }
 
                 using (OleDbConnection connection = GetConnection())
-                using (OleDbCommand command = new OleDbCommand(sSQL, connection))
+                using (OleDbCommand command =
+                    new OleDbCommand(sSQL, connection))
                 {
                     if (hasInvoiceNum)
                     {
-                        command.Parameters.Add("?", OleDbType.Integer).Value = Convert.ToInt32(invoiceNum);
+                        if (!int.TryParse(invoiceNum, out int invoiceNumber))
+                        {
+                            throw new Exception(
+                                "The selected invoice number is invalid.");
+                        }
+
+                        command.Parameters.Add(
+                            "?", OleDbType.Integer).Value = invoiceNumber;
                     }
 
-                    if (hasInvoiceDate)
+                    if (invoiceDate.HasValue)
                     {
-                        command.Parameters.Add("?", OleDbType.Date).Value = invoiceDate.Value;
+                        command.Parameters.Add(
+                            "?", OleDbType.Date).Value = invoiceDate.Value;
                     }
 
-                    if (hasTotalCharge)
+                    if (totalCharge.HasValue)
                     {
-                        command.Parameters.Add("?", OleDbType.Currency).Value = totalCharge.Value;
+                        command.Parameters.Add(
+                            "?", OleDbType.Currency).Value = totalCharge.Value;
                     }
 
-                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                    using (OleDbDataAdapter adapter =
+                        new OleDbDataAdapter(command))
                     {
                         DataTable table = new DataTable();
                         adapter.Fill(table);
@@ -180,7 +210,9 @@ namespace SupplementStore_FinalProject.Search
             }
             catch (Exception ex)
             {
-                throw new Exception("Unable to retrieve invoices with the selecetd filters", ex);
+                throw new Exception(
+                    "Unable to retrieve invoices with the selected filters",
+                    ex);
             }
         }
     }

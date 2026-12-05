@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.OleDb;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -12,15 +13,15 @@ namespace SupplementStore_FinalProject
     /// </summary>
     public class clsMainLogic
     {
-        clsDataAccess db;
-        DataSet ds;
+        private clsDataAccess db = new clsDataAccess();
+        private DataSet ds = new DataSet();
         private readonly clsMainSQL sql = new clsMainSQL();
 
 
         ////////////////////////////////////////////////////////////
         ///////////////////// INVOICE COMMANDS /////////////////////
         ////////////////////////////////////////////////////////////
-        
+
         /// <summary>
         /// Gets the details of an invoice by invoice number
         /// </summary>
@@ -63,15 +64,16 @@ namespace SupplementStore_FinalProject
         {
             try
             {
-                decimal totalChargeDecimal;
-                try { totalChargeDecimal = decimal.Parse(totalCharge); }
-                catch (FormatException)
-                {
-                    totalChargeDecimal = decimal.Parse(totalCharge.Substring(1));
-                }
+                decimal totalChargeDecimal = decimal.Parse(
+                    totalCharge,
+                    NumberStyles.Currency,
+                    CultureInfo.CurrentCulture);
+
                 db = new clsDataAccess();
-                string sSql = sql.InsertInvoice(invoiceDate, totalCharge);
-                db.ExecuteNonQuery(sSql);
+                string sSql = sql.InsertInvoice(
+                    invoiceDate,
+                    totalChargeDecimal.ToString(CultureInfo.InvariantCulture));
+               db.ExecuteNonQuery(sSql);
 
             }
             catch (Exception)
@@ -86,18 +88,25 @@ namespace SupplementStore_FinalProject
         /// <param name="invoiceNum">The invoice number</param>
         /// <param name="invoiceDate">The invoice date</param>
         /// <param name="totalCharge">The total charge</param>
-        public void UpdateInvoiceDetails(string invoiceNum, string invoiceDate, string totalCharge)
+        public void UpdateInvoiceDetails(
+            string invoiceNum,
+            string invoiceDate,
+            string totalCharge)
         {
             try
             {
-                decimal totalChargeDecimal;
-                try { totalChargeDecimal = decimal.Parse(totalCharge); }
-                catch (FormatException)
-                {
-                    totalChargeDecimal = decimal.Parse(totalCharge.Substring(1));
-                }
+                decimal totalChargeDecimal = decimal.Parse(
+                    totalCharge,
+                    NumberStyles.Currency,
+                    CultureInfo.CurrentCulture);
+
                 db = new clsDataAccess();
-                string sSql = sql.UpdateInvoice(invoiceNum, invoiceDate, totalChargeDecimal.ToString());
+
+                string sSql = sql.UpdateInvoice(
+                    invoiceNum,
+                    invoiceDate,
+                    totalChargeDecimal.ToString(CultureInfo.InvariantCulture));
+
                 db.ExecuteNonQuery(sSql);
             }
             catch (Exception)
@@ -119,7 +128,15 @@ namespace SupplementStore_FinalProject
                 int iRetVal = 0;
                 string sSql = sql.GetMaxInvoiceNum();
                 ds = db.ExecuteSQLStatement(sSql, ref iRetVal);
-                return ds.Tables[0].Rows[0]["Expr1000"].ToString();
+
+                // makes sure invoice number is not null
+                if (ds.Tables.Count == 0 ||
+                    ds.Tables[0].Rows.Count == 0)
+                {
+                    throw new Exception("No invoice number was returned.");
+                }
+                return ds.Tables[0].Rows[0]["Expr1000"]?.ToString()
+                       ?? string.Empty;
             }
             catch (Exception)
             {
@@ -137,11 +154,20 @@ namespace SupplementStore_FinalProject
             try
             {
                 db = new clsDataAccess();
-                string[] itemCodes = newInvoiceItems.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                string[] itemCodes = newInvoiceItems.Split(
+                    new[] { '\n' },
+                    StringSplitOptions.RemoveEmptyEntries);
                 foreach (string itemCode in itemCodes)
                 {
-                    string itemCost = GetItemCost(itemCode);
-                    string sSql = sql.InsertInvoiceItem(invoiceNum, itemCode, itemCost);
+                    decimal itemCost = decimal.Parse(
+                        GetItemCost(itemCode),
+                        NumberStyles.Currency,
+                        CultureInfo.CurrentCulture);
+
+                    string sSql = sql.InsertInvoiceItem(
+                        invoiceNum,
+                        itemCode,
+                        itemCost.ToString(CultureInfo.InvariantCulture));
                     db.ExecuteNonQuery(sSql);
                 }
             }
@@ -158,7 +184,7 @@ namespace SupplementStore_FinalProject
         ////////////////////////////////////////////////////////////
         ////////////////////// ITEM COMMANDS ///////////////////////
         ////////////////////////////////////////////////////////////
-        
+
         /// <summary>
         /// Gets a list of all items
         /// </summary>
@@ -191,13 +217,28 @@ namespace SupplementStore_FinalProject
         /// <param name="invoiceNum">The invoice number</param>
         /// <param name="itemCode">The item code</param>
         /// <param name="itemCost">The item cost</param>
-        public void AddInvoiceItem(string invoiceNum, string itemCode, string itemCost)
+        public void AddInvoiceItem(
+            string invoiceNum,
+            string itemCode,
+            string itemCost)
         {
             try
             {
                 db = new clsDataAccess();
-                string sSql = sql.InsertInvoiceItem(invoiceNum, itemCode, itemCost);
-                db.ExecuteNonQuery(sSql);
+                decimal cost = decimal.Parse(
+                    itemCost,
+                    NumberStyles.Currency,
+                    CultureInfo.CurrentCulture);
+
+                string amount = cost.ToString(CultureInfo.InvariantCulture);
+
+                string insertSql = sql.InsertInvoiceItem(
+                    invoiceNum, itemCode, amount);
+
+                string totalSql = sql.AdjustInvoiceTotal(
+                    invoiceNum, amount, true);
+
+                db.ExecuteInvoiceChange(insertSql, totalSql);
             }
             catch (Exception)
             {
@@ -218,13 +259,59 @@ namespace SupplementStore_FinalProject
                 int iRetVal = 0;
                 string sSql = sql.GetInvoiceItemCode(invoiceNum, itemCode);
                 ds = db.ExecuteSQLStatement(sSql, ref iRetVal);
-                sSql = sql.DeleteInvoiceItem(ds.Tables[0].Rows[0]["InvoiceItemID"].ToString());
+
+                // makes sure an invoice item exists before accessing it
+                if (iRetVal == 0 ||
+                    ds.Tables.Count == 0 ||
+                    ds.Tables[0].Rows.Count == 0)
+                {
+                    throw new Exception("Invoice item was not found.");
+                }
+
+                // makes sure invoice item ID is not null or empty
+                string invoiceItemID =
+                    ds.Tables[0].Rows[0]["InvoiceItemID"]?.ToString()
+                    ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(invoiceItemID))
+                {
+                    throw new Exception("Invalid invoice item ID.");
+                }
+
+                sSql = sql.DeleteInvoiceItem(invoiceItemID);
+
                 db.ExecuteNonQuery(sSql);
             }
             catch (Exception)
             {
                 throw;
             }
+        }
+        /// <summary>
+        /// removes one persisted invoice line using its unique AutoNumberID
+        /// </summary>
+        /// <param name="invoiceItemID">ID of selected invoice line</param>
+        public void RemoveInvoiceItem(
+            int invoiceItemID,
+            string invoiceNum,
+            string itemCost)
+        {
+            db = new clsDataAccess();
+
+            decimal cost = decimal.Parse(
+                itemCost,
+                NumberStyles.Currency,
+                CultureInfo.CurrentCulture);
+
+            string deleteSql = sql.DeleteInvoiceItem(
+                invoiceItemID.ToString());
+
+            string totalSql = sql.AdjustInvoiceTotal(
+                invoiceNum,
+                cost.ToString(CultureInfo.InvariantCulture),
+                false);
+
+            db.ExecuteInvoiceChange(deleteSql, totalSql);
         }
 
         /// <summary>
@@ -234,17 +321,23 @@ namespace SupplementStore_FinalProject
         /// <param name="itemCost">The cost of the item being added or removed</param>
         /// <param name="isAdding">Indicates whether an item is being added (true) or removed (false)</param>
         /// <returns>The updated total cost</returns>
-        public string UpdateTotalCost(string currentTotal, string itemCost, bool isAdding)
+        public string UpdateTotalCost(
+            string currentTotal,
+            string itemCost,
+            bool isAdding)
         {
             try
             {
-                decimal currentTotalDecimal;
-                try { currentTotalDecimal = decimal.Parse(currentTotal); }
-                catch (FormatException)
-                {
-                    currentTotalDecimal = decimal.Parse(currentTotal.Substring(1));
-                }
-                decimal itemCostDecimal = decimal.Parse(itemCost);
+                decimal currentTotalDecimal = decimal.Parse(
+                    currentTotal,
+                    NumberStyles.Currency,
+                    CultureInfo.CurrentCulture);
+
+                decimal itemCostDecimal = decimal.Parse(
+                    itemCost,
+                    NumberStyles.Currency,
+                    CultureInfo.CurrentCulture);
+
                 if (isAdding)
                 {
                     currentTotalDecimal += itemCostDecimal;
@@ -279,9 +372,10 @@ namespace SupplementStore_FinalProject
                 {
                     invoiceItems.Add(new InvoiceItem
                     {
-                        ItemCode = row["ItemCode"].ToString(),
-                        Description = row["ItemDescription"].ToString(),
-                        Cost = row["ItemCost"].ToString()
+                        InvoiceItemID = Convert.ToInt32(row["InvoiceItemID"]),
+                        ItemCode = row["ItemCode"]?.ToString() ?? string.Empty,
+                        Description = row["ItemDescription"]?.ToString() ?? string.Empty,
+                        Cost = row["ItemCost"]?.ToString() ?? string.Empty
                     });
                 }
                 return invoiceItems;
@@ -307,11 +401,14 @@ namespace SupplementStore_FinalProject
                 ds = db.ExecuteSQLStatement(sSql, ref iRetVal);
                 if (iRetVal > 0)
                 {
-                    return ds.Tables[0].Rows[0]["ItemCode"].ToString();
+                    // makes sure a not null item code is returned
+                    return ds.Tables[0].Rows[0]["ItemCode"]?.ToString()
+                           ?? string.Empty;
                 }
                 else
                 {
-                    throw new Exception("Item code not found for the given item description.");
+                    throw new Exception(
+                        "Item code not found for the given item description.");
                 }
             }
             catch (Exception)
@@ -341,7 +438,8 @@ namespace SupplementStore_FinalProject
                 }
                 else
                 {
-                    throw new Exception("Item description not found for the given item code.");
+                    throw new Exception(
+                        "Item description not found for the given item code.");
                 }
                 return retString;
             }
@@ -366,11 +464,13 @@ namespace SupplementStore_FinalProject
                 ds = db.ExecuteSQLStatement(sSql, ref iRetVal);
                 if (iRetVal > 0)
                 {
-                    return ds.Tables[0].Rows[0]["ItemCost"].ToString();
+                    return ds.Tables[0].Rows[0]["ItemCost"]?.ToString()
+                           ?? string.Empty;
                 }
                 else
                 {
-                    throw new Exception("Item cost not found for the given item code.");
+                    throw new Exception(
+                        "Item cost not found for the given item code.");
                 }
             }
             catch (Exception)
@@ -390,8 +490,13 @@ namespace SupplementStore_FinalProject
     /// </summary>
     public class InvoiceItem
     {
-        public string ItemCode { get; set; }
-        public string Description { get; set; }
-        public string Cost { get; set; }
+        /// <summary>
+        /// unique database row ID and is null for an item not saved
+        /// </summary>
+        public int? InvoiceItemID { get; set; }
+
+        public string ItemCode { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Cost { get; set; } = string.Empty;
     }
 }

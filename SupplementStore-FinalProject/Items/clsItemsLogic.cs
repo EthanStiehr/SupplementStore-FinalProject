@@ -258,7 +258,7 @@ namespace SupplementStore_FinalProject.Items
                         while (reader.Read())
                         {
                             invoices.Add(
-                                reader["InvoiceNum"].ToString());
+                                reader["InvoiceNum"]?.ToString() ?? string.Empty);
                         }
                     }
                 }
