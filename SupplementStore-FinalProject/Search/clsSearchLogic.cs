@@ -36,14 +36,21 @@ namespace SupplementStore_FinalProject.Search
         /// </summary>
         public DataTable GetInvoiceNums()
         {
-            using (OleDbConnection connection = GetConnection())
-            using (OleDbDataAdapter adapter =
-                new OleDbDataAdapter(
-                    sql.SelectDistinctInvoiceNums(), connection))
+            try
             {
-                DataTable table = new DataTable();
-                adapter.Fill(table);
-                return table;
+                using (OleDbConnection connection = GetConnection())
+                using (OleDbDataAdapter adapter =
+                    new OleDbDataAdapter(
+                        sql.SelectDistinctInvoiceNums(), connection))
+                {
+                    DataTable table = new DataTable();
+                    adapter.Fill(table);
+                    return table;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Unable to retrieve invoice numbers", ex);
             }
         }
 
@@ -52,101 +59,129 @@ namespace SupplementStore_FinalProject.Search
         /// </summary>
         public DataTable GetInvoiceDates()
         {
-            using (OleDbConnection connection = GetConnection())
-            using (OleDbDataAdapter adapter =
-                new OleDbDataAdapter(
-                    sql.SelectDistinctInvoiceDates(), connection))
+            try
             {
-                DataTable table = new DataTable();
-                adapter.Fill(table);
-                return table;
-            }
-        }
-
-        /// <summary>
-        /// Gets all the distinct invoice costs
-        /// </summary>
-        public DataTable GetInvoiceCosts()
-        {
-            using (OleDbConnection connection = GetConnection())
-            using (OleDbDataAdapter adapter =
-                new OleDbDataAdapter(
-                    sql.SelectDistinctInvoiceCosts(), connection))
-            {
-                DataTable table = new DataTable();
-                adapter.Fill(table);
-                return table;
-            }
-        }
-
-        public DataTable GetInvoices(string invoiceNum, DateTime? invoiceDate, decimal? totalCharge)
-        {
-            string sSQL;
-
-            // This determines which SQL statements to use based on the filters
-            bool hasInvoiceNum = !string.IsNullOrWhiteSpace(invoiceNum);
-            bool hasInvoiceDate = invoiceDate.HasValue;
-            bool hasTotalCharge = totalCharge.HasValue;
-
-            if (hasInvoiceNum && hasInvoiceDate && hasTotalCharge)
-            {
-                sSQL = sql.SelectInvoicesByNumDateAndCost();
-            }
-            else if (hasInvoiceNum && hasInvoiceDate)
-            {
-                sSQL = sql.SelectInvoicesByNumAndDate();
-            }
-            else if (hasInvoiceNum && hasTotalCharge)
-            {
-                sSQL = sql.SelectInvoicesByNumAndCost();
-            }
-            else if (hasInvoiceDate && hasTotalCharge)
-            {
-                sSQL = sql.SelectInvoicesByDateAndCost();
-            }
-            else if (hasInvoiceNum)
-            {
-                sSQL = sql.SelectInvoicesByNum();
-            }
-            else if (hasInvoiceDate)
-            {
-                sSQL = sql.SelectInvoicesByDate();
-            }
-            else if (hasTotalCharge)
-            {
-                sSQL = sql.SelectInvoicesByCost();
-            }
-            else
-            {
-                sSQL = sql.SelectAllInvoices();
-            }
-
-            using (OleDbConnection connection = GetConnection())
-            using (OleDbCommand command = new OleDbCommand(sSQL, connection))
-            {
-                if (hasInvoiceNum)
-                {
-                    command.Parameters.Add("?", OleDbType.Integer).Value = Convert.ToInt32(invoiceNum);
-                }
-
-                if (hasInvoiceDate)
-                {
-                    command.Parameters.Add("?", OleDbType.Date).Value = invoiceDate.Value;
-                }
-
-                if (hasTotalCharge)
-                {
-                    command.Parameters.Add("?", OleDbType.Currency).Value = totalCharge.Value;
-                }
-
-                using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                using (OleDbConnection connection = GetConnection())
+                using (OleDbDataAdapter adapter =
+                    new OleDbDataAdapter(
+                        sql.SelectDistinctInvoiceDates(), connection))
                 {
                     DataTable table = new DataTable();
                     adapter.Fill(table);
                     return table;
                 }
             }
+            catch (Exception ex)
+            {
+                throw new Exception("Unable to retrieve invoice dates", ex);
+            }
+        }
 
+
+        /// <summary>
+        /// Gets all the distinct invoice costs
+        /// </summary>
+        public DataTable GetInvoiceCosts()
+        {
+            try
+            {
+
+                using (OleDbConnection connection = GetConnection())
+                using (OleDbDataAdapter adapter =
+                    new OleDbDataAdapter(
+                        sql.SelectDistinctInvoiceCosts(), connection))
+                {
+                    DataTable table = new DataTable();
+                    adapter.Fill(table);
+                    return table;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Unable to retrieve costs", ex);
+            }
+        }
+
+        /// <summary>
+        /// Retrieves the invoices matching the selected filters
+        /// </summary>
+        /// <param name="invoiceNum">Invoice number filter</param>
+        /// <param name="invoiceDate">Invoice Date filter</param>
+        /// <param name="totalCharge">Total Charge filter</param>
+        public DataTable GetInvoices(string invoiceNum, DateTime? invoiceDate, decimal? totalCharge)
+        {
+            try
+            {
+                string sSQL;
+
+                // This determines which SQL statements to use based on the filters
+                bool hasInvoiceNum = !string.IsNullOrWhiteSpace(invoiceNum);
+                bool hasInvoiceDate = invoiceDate.HasValue;
+                bool hasTotalCharge = totalCharge.HasValue;
+
+                if (hasInvoiceNum && hasInvoiceDate && hasTotalCharge)
+                {
+                    sSQL = sql.SelectInvoicesByNumDateAndCost();
+                }
+                else if (hasInvoiceNum && hasInvoiceDate)
+                {
+                    sSQL = sql.SelectInvoicesByNumAndDate();
+                }
+                else if (hasInvoiceNum && hasTotalCharge)
+                {
+                    sSQL = sql.SelectInvoicesByNumAndCost();
+                }
+                else if (hasInvoiceDate && hasTotalCharge)
+                {
+                    sSQL = sql.SelectInvoicesByDateAndCost();
+                }
+                else if (hasInvoiceNum)
+                {
+                    sSQL = sql.SelectInvoicesByNum();
+                }
+                else if (hasInvoiceDate)
+                {
+                    sSQL = sql.SelectInvoicesByDate();
+                }
+                else if (hasTotalCharge)
+                {
+                    sSQL = sql.SelectInvoicesByCost();
+                }
+                else
+                {
+                    sSQL = sql.SelectAllInvoices();
+                }
+
+                using (OleDbConnection connection = GetConnection())
+                using (OleDbCommand command = new OleDbCommand(sSQL, connection))
+                {
+                    if (hasInvoiceNum)
+                    {
+                        command.Parameters.Add("?", OleDbType.Integer).Value = Convert.ToInt32(invoiceNum);
+                    }
+
+                    if (hasInvoiceDate)
+                    {
+                        command.Parameters.Add("?", OleDbType.Date).Value = invoiceDate.Value;
+                    }
+
+                    if (hasTotalCharge)
+                    {
+                        command.Parameters.Add("?", OleDbType.Currency).Value = totalCharge.Value;
+                    }
+
+                    using (OleDbDataAdapter adapter = new OleDbDataAdapter(command))
+                    {
+                        DataTable table = new DataTable();
+                        adapter.Fill(table);
+                        return table;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Unable to retrieve invoices with the selecetd filters", ex);
+            }
         }
     }
 }

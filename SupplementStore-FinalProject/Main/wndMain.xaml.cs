@@ -49,9 +49,14 @@ namespace SupplementStore_FinalProject
         {
             // Open the search window
             wndSearch = new wndSearch();
-            wndSearch.ShowDialog();
 
-            PopulateInvoiceDetails();
+            bool? result = wndSearch.ShowDialog();
+
+            if (result == true && wndSearch.SelectedInvoiceNum.HasValue)
+            {
+                PopulateInvoiceDetails();
+            }
+
             PopulateItemsComboBox();
         }
 

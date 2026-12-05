@@ -9,17 +9,34 @@ namespace SupplementStore_FinalProject.Search
     /// </summary>
     public partial class wndSearch : Window
     {
+        /// <summary>
+        /// Handles DB operations for Search window
+        /// </summary>
         private clsSearchLogic searchLogic = new clsSearchLogic();
 
+        /// <summary>
+        /// Gets Invoice Number selected by user. 
+        /// Returns null if the user cancels search
+        /// </summary>
         public int? SelectedInvoiceNum { get; private set; }
 
+        /// <summary>
+        /// Shows whether the window is actively loading or resetting filters
+        /// </summary>
         private bool isLoading = false;
 
+
+        /// <summary>
+        /// Initializes Search window
+        /// </summary>
         public wndSearch()
         {
             InitializeComponent();
         }
 
+        /// <summary>
+        /// Loads all the invoices and the filter ComboBoxes 
+        /// </summary>
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             try
@@ -56,6 +73,9 @@ namespace SupplementStore_FinalProject.Search
             finally { isLoading = false; }
         }
 
+        /// <summary>
+        /// Filters the Invoices whenever a filter comboBox selection is changed
+        /// </summary>
         private void Filter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             if (isLoading)
@@ -88,7 +108,9 @@ namespace SupplementStore_FinalProject.Search
             }
         }
 
-        // Selects the highlighted Invoice
+        /// <summary>
+        /// Selects the highlight Invoice and close out of the Search Window
+        /// </summary>
         private void btnSelect_Click(object sender, RoutedEventArgs e)
         {
             if (dgInvoices.SelectedItem == null)
@@ -107,12 +129,39 @@ namespace SupplementStore_FinalProject.Search
             Close();
         }
 
-        // Closes without selecting an invoice
+        /// <summary>
+        /// Closes out of the Search window without selecting an Invoice
+        /// </summary>
         private void btnCancel_Click(object sender, RoutedEventArgs e)
         {
             SelectedInvoiceNum = null;
             DialogResult = false;
             Close();
         }
-    }
+
+        /// <summary>
+        /// Clears all selected filters and displays all Invoices again
+        /// </summary>
+        private void btnClear_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                isLoading = true;
+
+                cboInvoiceNum.SelectedIndex = -1;
+                cboInvoiceDate.SelectedIndex = -1;
+                cboTotalCost.SelectedIndex = -1;
+
+                dgInvoices.ItemsSource = searchLogic.GetInvoices(null, null, null).DefaultView;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error clearing filters: " + ex.Message);
+            }
+            finally
+            {
+                isLoading = false;
+            }
+        }
+    } //Class Ending
 }
